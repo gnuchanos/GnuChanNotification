@@ -44,9 +44,9 @@ DESKTOP_FILE = APPS_DIR / "gnuchannotification.desktop"
 AUTOSTART_FILE = AUTOSTART_DIR / "gnuchannotification.desktop"
 
 CONFIG_SOURCE = (ROOT / "GnuChanNotification_config"
-                 / "GnuChanNotification.py")
+                 / "GnuChanNotification.conf")
 CONFIG_DIR_NAME = "GnuChanNotification"
-CONFIG_FILE_NAME = "GnuChanNotification.py"
+CONFIG_FILE_NAME = "GnuChanNotification.conf"
 
 # The logo this repository ships (assets/ beside this file), installed into the
 # user's config directory beside the settings script. It is this repository's
@@ -345,14 +345,18 @@ def install_config() -> None:
         )
 
     script = directory / CONFIG_FILE_NAME
+    legacy = directory / "GnuChanNotification.py"
     if script.exists():
-        script.unlink()
-    shutil.copyfile(CONFIG_SOURCE, script)
-    try:
-        os.chown(script, uid, gid)
-    except OSError:
-        pass
-    detail(f"installed {script}")
+        detail(f"kept existing settings {script}")
+    elif legacy.exists():
+        detail(f"kept legacy settings {legacy}; the program reads it safely")
+    else:
+        shutil.copyfile(CONFIG_SOURCE, script)
+        try:
+            os.chown(script, uid, gid)
+        except OSError:
+            pass
+        detail(f"installed {script}")
 
     if LOGO_SOURCE.is_file():
         logo = directory / "logo.png"

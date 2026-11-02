@@ -17,8 +17,11 @@ and re-runs itself through sudo to write into `/usr/local/bin`. The binary goes
 to `/usr/local/bin/GnuChanNotification`; a desktop entry is written to
 `/usr/share/applications/gnuchannotification.desktop` and an autostart entry to
 `/etc/xdg/autostart/gnuchannotification.desktop`, so the daemon starts with the
-session. The settings script and the logo are installed into
-`~/.config/GnuChanNotification/`.
+session. `GnuChanNotification.conf` and the logo are installed into
+`~/.config/GnuChanNotification/`. The settings file uses plain `Key = value`
+lines, like GnuChanSettings' `system.conf`. Existing
+`GnuChanNotification.py` settings are read by a restricted static parser when
+no `.conf` exists; they are never executed.
 
 The makefile takes an action as its first argument: `install` (the default),
 `build`, `run`, `test` and `uninstall`. `test` compiles and shows one test

@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -149,13 +150,13 @@ char *notif_config_path(char *buffer, unsigned int size) {
     const char *xdg = getenv("XDG_CONFIG_HOME");
     if (xdg && xdg[0]) {
         snprintf(buffer, size,
-                 "%s/GnuChanNotification/GnuChanNotification.py", xdg);
+                 "%s/GnuChanNotification/GnuChanNotification.conf", xdg);
         return buffer;
     }
     const char *home = getenv("HOME");
     if (home && home[0]) {
         snprintf(buffer, size,
-                 "%s/.config/GnuChanNotification/GnuChanNotification.py", home);
+                 "%s/.config/GnuChanNotification/GnuChanNotification.conf", home);
         return buffer;
     }
     buffer[0] = '\0';
@@ -183,6 +184,14 @@ int notif_config_load(NotifConfig *config, const char *path) {
         if (statements[i].kind == NOTIF_STMT_CALL &&
             strcmp(statements[i].target, "gcl_Notification.Main") == 0) {
             read_main(config, &statements[i]);
+        } else if (statements[i].kind == NOTIF_STMT_ASSIGN) {
+            NotifStatement flat = {0};
+            flat.kind = NOTIF_STMT_CALL;
+            flat.arg_count = 1;
+            snprintf(flat.args[0].name, sizeof(flat.args[0].name), "%s",
+                     statements[i].target);
+            flat.args[0].value = statements[i].value;
+            read_main(config, &flat);
         }
     }
     notif_parse_free(statements, count);
@@ -195,6 +204,17 @@ int notif_config_load_default(NotifConfig *config) {
     if (!path[0]) {
         notif_config_defaults(config);
         return -1;
+    }
+    if (access(path, R_OK) != 0) {
+        char legacy[NOTIF_TEXT_LENGTH];
+        snprintf(legacy, sizeof(legacy), "%s", path);
+        char *suffix = strrchr(legacy, '.');
+        if (suffix && strcmp(suffix, ".conf") == 0) {
+            strcpy(suffix, ".py");
+            if (access(legacy, R_OK) == 0) {
+                snprintf(path, sizeof(path), "%s", legacy);
+            }
+        }
     }
     if (notif_config_load(config, path) != 0) {
         return -1;

@@ -1,14 +1,11 @@
 /*
  * notif_config.h — the settings GnuChanNotification is built from.
  *
- * GnuChanNotification is configured by a script, not by a file of key = value
- * pairs, the same way GnuChanWM, GnuChanDock, GnuChanSS and GnuChanFetch are:
- * the same file a person would write to recolour the bubbles, move them to
- * another corner, change how long they stay, or turn their icons off. That
- * script is Python, and this header is the shape of what running it produces —
- * the small, fixed set of things a notification daemon can be asked for.
+ * GnuChanNotification is configured by a plain Key = value file. Older static
+ * call syntax is parsed without execution for compatibility. This header is
+ * the small, fixed set of values a notification daemon can be asked for.
  *
- * Everything here is plain data. The script is read by notif_parser.c, walked
+ * Everything here is plain data. The file is read by notif_parser.c, walked
  * by notif_config.c, and drawn by notif_render.c. Nothing in this header knows
  * about X or about D-Bus.
  */
@@ -116,8 +113,8 @@ int notif_config_load(NotifConfig *config, const char *path);
 int notif_config_load_default(NotifConfig *config);
 
 /* Where the script is looked for:
-   $XDG_CONFIG_HOME/GnuChanNotification/GnuChanNotification.py, or
-   ~/.config/GnuChanNotification/GnuChanNotification.py. Written into buffer,
+   $XDG_CONFIG_HOME/GnuChanNotification/GnuChanNotification.conf, or
+   ~/.config/GnuChanNotification/GnuChanNotification.conf. Written into buffer,
    returned. */
 char *notif_config_path(char *buffer, unsigned int size);
 

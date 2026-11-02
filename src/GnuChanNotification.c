@@ -232,7 +232,7 @@ static void print_help(void) {
     printf("  %s --version    the version\n", PROGRAM_NAME);
     printf("\n");
     printf("The settings are read from\n");
-    printf("  ~/.config/GnuChanNotification/GnuChanNotification.py\n");
+    printf("  ~/.config/GnuChanNotification/GnuChanNotification.conf\n");
     printf("and every value has a default, so the daemon runs whether or not\n");
     printf("that file is there.\n");
 }

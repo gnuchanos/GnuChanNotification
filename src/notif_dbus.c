@@ -22,6 +22,8 @@
 
 #include "notif_dbus.h"
 
+#define NOTIF_IMAGE_MAX_SIDE 512
+
 #define NOTIF_BUS_NAME        "org.freedesktop.Notifications"
 #define NOTIF_OBJECT_PATH     "/org/freedesktop/Notifications"
 #define NOTIF_INTERFACE       "org.freedesktop.Notifications"
@@ -67,69 +69,88 @@ static int read_image_data(DBusMessageIter *variant, NotifRequest *request) {
     int width = 0;
     int height = 0;
     int row_stride = 0;
+    dbus_bool_t has_alpha = FALSE;
     int bits_per_sample = 0;
     int channels = 0;
     const unsigned char *data = NULL;
     int data_length = 0;
 
     for (int field = 0; field < 7; field++) {
-        if (dbus_message_iter_get_arg_type(&structure) == DBUS_TYPE_INVALID) {
+        int type = dbus_message_iter_get_arg_type(&structure);
+        if (type == DBUS_TYPE_INVALID) {
             return 0;
         }
         if (field == 0) {
+            if (type != DBUS_TYPE_INT32) return 0;
             dbus_message_iter_get_basic(&structure, &width);
         } else if (field == 1) {
+            if (type != DBUS_TYPE_INT32) return 0;
             dbus_message_iter_get_basic(&structure, &height);
         } else if (field == 2) {
+            if (type != DBUS_TYPE_INT32) return 0;
             dbus_message_iter_get_basic(&structure, &row_stride);
+        } else if (field == 3) {
+            if (type != DBUS_TYPE_BOOLEAN) return 0;
+            dbus_message_iter_get_basic(&structure, &has_alpha);
         } else if (field == 4) {
+            if (type != DBUS_TYPE_INT32) return 0;
             dbus_message_iter_get_basic(&structure, &bits_per_sample);
         } else if (field == 5) {
+            if (type != DBUS_TYPE_INT32) return 0;
             dbus_message_iter_get_basic(&structure, &channels);
         } else if (field == 6) {
+            if (type != DBUS_TYPE_ARRAY ||
+                dbus_message_iter_get_element_type(&structure) !=
+                    DBUS_TYPE_BYTE) {
+                return 0;
+            }
             DBusMessageIter array;
             dbus_message_iter_recurse(&structure, &array);
             dbus_message_iter_get_fixed_array(&array, &data, &data_length);
         }
         dbus_message_iter_next(&structure);
     }
-
-    if (width <= 0 || height <= 0 || !data || data_length <= 0) {
+    if (dbus_message_iter_get_arg_type(&structure) != DBUS_TYPE_INVALID) {
         return 0;
     }
-    int source_channels = channels > 0 ? channels : 4;
-    if (source_channels < 3) {
+
+    if (width <= 0 || width > NOTIF_IMAGE_MAX_SIDE ||
+        height <= 0 || height > NOTIF_IMAGE_MAX_SIDE ||
+        !data || data_length <= 0) {
         return 0;
     }
-    if (row_stride <= 0) {
-        row_stride = width * source_channels;
+    if ((channels != 3 && channels != 4) || bits_per_sample != 8) {
+        return 0;
     }
-    if (bits_per_sample <= 0) {
-        bits_per_sample = 8;
+    size_t minimum_stride = (size_t)width * (size_t)channels;
+    if (row_stride < 0 || (size_t)row_stride < minimum_stride ||
+        (size_t)row_stride > (size_t)data_length / (size_t)height) {
+        return 0;
     }
 
-    long *cards = malloc(sizeof(long) * (size_t)width * (size_t)height);
+    size_t pixel_count = (size_t)width * (size_t)height;
+    long *cards = malloc(sizeof(*cards) * pixel_count);
     if (!cards) {
         return 0;
     }
-    int step = bits_per_sample > 8 ? 2 : 1;
     for (int y = 0; y < height; y++) {
         const unsigned char *row = data + (size_t)y * (size_t)row_stride;
         for (int x = 0; x < width; x++) {
             const unsigned char *pixel =
-                row + (size_t)x * source_channels * step;
+                row + (size_t)x * (size_t)channels;
             unsigned int red = pixel[0];
-            unsigned int green = source_channels > 1 ? pixel[step] : red;
-            unsigned int blue = source_channels > 2 ? pixel[2 * step] : red;
-            unsigned int alpha = source_channels > 3 ? pixel[3 * step] : 255;
+            unsigned int green = pixel[1];
+            unsigned int blue = pixel[2];
+            unsigned int alpha = has_alpha && channels == 4 ? pixel[3] : 255;
             cards[(size_t)y * width + x] =
                 ((long)alpha << 24) | ((long)red << 16) |
                 ((long)green << 8) | (long)blue;
         }
     }
 
+    free(request->image_cards);
     request->image_cards = cards;
-    request->image_card_count = width * height;
+    request->image_card_count = (int)pixel_count;
     request->image_width = width;
     request->image_height = height;
     request->has_image_data = 1;

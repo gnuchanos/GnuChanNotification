@@ -1,11 +1,10 @@
 /*
- * notif_parser.h — enough of the Python grammar to read the settings script,
+ * notif_parser.h — the small value grammar for settings files,
  * and nothing more.
  *
- * This is the same parser GnuChanWM, GnuChanDock, GnuChanSS, GnuChanTerm,
- * GnuChanRunner and GnuChanFetch use, under its own name. It knows nothing
- * about notifications, and the module that gives the statements meaning knows
- * nothing about parsing.
+ * The current .conf format uses `Key = value` lines. The former static call
+ * syntax is also accepted for migration; nothing is interpreted as Python or
+ * executed.
  */
 #ifndef GNUCHANNOTIFICATION_PARSER_H
 #define GNUCHANNOTIFICATION_PARSER_H
