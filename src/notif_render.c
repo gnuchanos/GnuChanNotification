@@ -228,7 +228,7 @@ int notif_render_init(NotifRender *render, Display *display, int screen,
         notif_render_free(render);
         return -1;
     }
-    XStoreName(display, render->window, "GnuChanNotification");
+    XStoreName(display, render->window, "GnuChan Notification");
     return 0;
 }
 

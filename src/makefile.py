@@ -43,8 +43,7 @@ AUTOSTART_DIR = Path("/etc/xdg/autostart")
 DESKTOP_FILE = APPS_DIR / "gnuchannotification.desktop"
 AUTOSTART_FILE = AUTOSTART_DIR / "gnuchannotification.desktop"
 
-CONFIG_SOURCE = (ROOT / "GnuChanNotification_config"
-                 / "GnuChanNotification.conf")
+CONFIG_SOURCE = ROOT / "config" / "config.conf"
 CONFIG_DIR_NAME = "GnuChanNotification"
 CONFIG_FILE_NAME = "GnuChanNotification.conf"
 
@@ -265,7 +264,7 @@ def desktop_entry() -> str:
     return "\n".join([
         "[Desktop Entry]",
         "Type=Application",
-        "Name=GnuChanNotification",
+        "Name=GnuChan Notification",
         "Comment=GnuchanOS notification daemon",
         f"Exec={BIN_DIR / PROGRAM}",
         f"TryExec={BIN_DIR / PROGRAM}",
@@ -281,7 +280,7 @@ def autostart_entry() -> str:
     return "\n".join([
         "[Desktop Entry]",
         "Type=Application",
-        "Name=GnuChanNotification",
+        "Name=GnuChan Notification",
         "Comment=GnuchanOS notification daemon",
         f"Exec={BIN_DIR / PROGRAM}",
         "Terminal=false",

@@ -8,10 +8,10 @@ set -e
 cd "$(dirname "$0")"
 OUT="$HOME/gnuchan_build/_temp/gcl_NOTIFICATION-build"
 mkdir -p "$OUT"
-CFLAGS=$(pkg-config --cflags x11 xft xext fontconfig freetype2 imlib2 dbus-1)
-LIBS=$(pkg-config --libs x11 xft xext fontconfig freetype2 imlib2 dbus-1)
+CFLAGS=$(pkg-config --cflags x11 xft xext xrandr fontconfig freetype2 imlib2 dbus-1)
+LIBS=$(pkg-config --libs x11 xft xext xrandr fontconfig freetype2 imlib2 dbus-1)
 exec gcc -std=c99 -Wall -Wextra -Wno-unused-parameter -O2 -D_DEFAULT_SOURCE \
-    -I. $CFLAGS \
+    -I. -I../../GnuChanSettings/src $CFLAGS \
     notif_parser.c notif_config.c notif_shape.c notif_image.c \
-    notif_item.c notif_render.c notif_dbus.c GnuChanNotification.c \
+    notif_item.c notif_render.c notif_dbus.c gnuchan_lang.c GnuChanNotification.c \
     -o "$OUT/GnuChanNotification" $LIBS
