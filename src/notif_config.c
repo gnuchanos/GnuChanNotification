@@ -12,14 +12,14 @@
 
 void notif_config_defaults(NotifConfig *config) {
     memset(config, 0, sizeof(*config));
-    snprintf(config->background, sizeof(config->background), "#21102f");
-    snprintf(config->background_alt, sizeof(config->background_alt), "#2b1740");
-    snprintf(config->frame, sizeof(config->frame), "#65428a");
-    snprintf(config->title, sizeof(config->title), "#f5eaff");
-    snprintf(config->body, sizeof(config->body), "#d8c8ed");
-    snprintf(config->accent, sizeof(config->accent), "#b98aff");
+    snprintf(config->background, sizeof(config->background), "#241033");
+    snprintf(config->background_alt, sizeof(config->background_alt), "#32143f");
+    snprintf(config->frame, sizeof(config->frame), "#7b2cbf");
+    snprintf(config->title, sizeof(config->title), "#e0c3fc");
+    snprintf(config->body, sizeof(config->body), "#9d7bba");
+    snprintf(config->accent, sizeof(config->accent), "#c77dff");
     snprintf(config->urgent, sizeof(config->urgent), "#ff6b8a");
-    snprintf(config->icon_background, sizeof(config->icon_background), "#170b22");
+    snprintf(config->icon_background, sizeof(config->icon_background), "#1a0b2e");
     config->width = 360;
     config->padding = 14;
     config->margin = 14;
@@ -163,12 +163,45 @@ char *notif_config_path(char *buffer, unsigned int size) {
     return buffer;
 }
 
+
+static void apply_system_theme(NotifConfig *config) {
+    typedef struct { const char *name; const char *bg; const char *alt; const char *frame; const char *text; const char *muted; const char *accent; const char *icon; } P;
+    static const P presets[] = {
+        {"Purple","#241033","#32143f","#7b2cbf","#e0c3fc","#9d7bba","#c77dff","#1a0b2e"},
+        {"Black","#202020","#383838","#666666","#f5f5f5","#b8b8b8","#c4c4c4","#101010"},
+        {"White","#e8e8e8","#d4d4d4","#666666","#171717","#5a5a5a","#414141","#ffffff"},
+        {"Gray","#202020","#383838","#666666","#f5f5f5","#b8b8b8","#a0a0a0","#101010"},
+        {"Blue","#27323f","#40566f","#5e82aa","#ebf0f5","#a4b4c6","#55a5ff","#161e27"},
+        {"Green","#28382c","#41634a","#61966f","#ebf2ed","#a5bdab","#5bd27a","#17231a"},
+        {"Orange","#3f3127","#6f543f","#aa7e5d","#f5efeb","#c6b2a3","#ff9c52","#271e16"},
+        {"Yellow","#3b3623","#695f39","#a09053","#f4f2e9","#c1ba9f","#e7c43c","#252214"},
+        {"Red","#3f292c","#6f4449","#aa666e","#f5eced","#c6a7ab","#ff6678","#27181a"},
+        {"Pink","#3f2c35","#6f495b","#aa6e8a","#f5edf1","#c6abb7","#ff78b7","#271a20"},
+    };
+    char sys[1024]; const char *xdg=getenv("XDG_CONFIG_HOME"), *home=getenv("HOME");
+    if(xdg&&*xdg) snprintf(sys,sizeof(sys),"%s/GnuChanSettings/system.conf",xdg);
+    else if(home&&*home) snprintf(sys,sizeof(sys),"%s/.config/GnuChanSettings/system.conf",home);
+    else return;
+    FILE *f=fopen(sys,"r"); if(!f) return; char line[512],name[64]="Purple";
+    while(fgets(line,sizeof(line),f)){char *p=line; while(*p==' '||*p=='\t')p++; if(strncmp(p,"ThemeColor",10)!=0) continue; char *eq=strchr(p,'='); if(!eq) continue; char *v=eq+1; while(*v==' '||*v=='\t'||*v=='"'||*v=='\'')v++; size_t n=strcspn(v," \t\r\n\"'#;,"); if(n>0&&n<sizeof(name)){memcpy(name,v,n);name[n]='\0';} break;}
+    fclose(f);
+    for(size_t i=0;i<sizeof(presets)/sizeof(presets[0]);i++){ if(strcmp(presets[i].name,name)!=0) continue;
+        snprintf(config->background,sizeof(config->background),"%s",presets[i].bg);
+        snprintf(config->background_alt,sizeof(config->background_alt),"%s",presets[i].alt);
+        snprintf(config->frame,sizeof(config->frame),"%s",presets[i].frame);
+        snprintf(config->title,sizeof(config->title),"%s",presets[i].text);
+        snprintf(config->body,sizeof(config->body),"%s",presets[i].muted);
+        snprintf(config->accent,sizeof(config->accent),"%s",presets[i].accent);
+        snprintf(config->icon_background,sizeof(config->icon_background),"%s",presets[i].icon);
+        return; }
+}
 int notif_config_load(NotifConfig *config, const char *path) {
     notif_config_defaults(config);
 
     if (!path || !path[0]) {
         snprintf(config->error, sizeof(config->error),
                  "no settings file was found");
+        apply_system_theme(config);
         return -1;
     }
 
@@ -195,6 +228,7 @@ int notif_config_load(NotifConfig *config, const char *path) {
         }
     }
     notif_parse_free(statements, count);
+    apply_system_theme(config);
     return 0;
 }
 
