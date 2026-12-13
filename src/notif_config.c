@@ -21,7 +21,7 @@ void notif_config_defaults(NotifConfig *config) {
     snprintf(config->urgent, sizeof(config->urgent), "#ff6b8a");
     snprintf(config->icon_background, sizeof(config->icon_background), "#1a0b2e");
     config->width = 360;
-    config->padding = 14;
+    config->padding = 16;
     config->margin = 14;
     config->gap = 10;
     config->corner = 14;

@@ -31,7 +31,7 @@
    bubble is as tall as its text until the text would be taller than reason. */
 #define NOTIF_HARD_MAX_LINES 40
 /* The air between the two lines of text. */
-#define NOTIF_LINE_GAP 4
+#define NOTIF_LINE_GAP 6
 /* The height of the countdown bar along a bubble's bottom edge. */
 #define NOTIF_TIMER_HEIGHT 3
 
@@ -597,6 +597,11 @@ static void draw_bubble(NotifRender *render, XftDraw *draw,
     XSetForeground(display, gc, frame_colour);
     notif_shape_outline(display, render->buffer, gc, x, y, width - 1,
                         height - 1, corner, 1);
+    if (width > 3 && height > 3) {
+        XSetForeground(display, gc, render->background_alt);
+        notif_shape_outline(display, render->buffer, gc, x + 1, y + 1,
+                            width - 3, height - 3, corner / 2, 1);
+    }
 
     int content_x = x + padding;
     int content_width = width - padding * 2;
@@ -627,6 +632,10 @@ static void draw_bubble(NotifRender *render, XftDraw *draw,
     }
     if (render->config.show_body && item->body[0] && render->font_body) {
         if (item->summary[0]) {
+            XSetForeground(display, gc, frame_colour);
+            XFillRectangle(display, render->buffer, gc, content_x,
+                           top + NOTIF_LINE_GAP / 2,
+                           (unsigned int)content_width, 1);
             top += NOTIF_LINE_GAP;
         }
         draw_text_block(render, draw,
